@@ -1,0 +1,29 @@
+name: Checks
+
+# Runs the shared checks on every pull request into development, runway and main, and
+# writes one comment saying which checks applied and what they found. Everything lives in
+# HarithKavish/harithkavish-governance (tools/pr-checks); this file only calls it.
+#
+# GOVERNED: must stay identical to tools/policy/templates/checks.yml there.
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review, edited]
+    branches: [development, runway, main]
+
+concurrency:
+  group: checks-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  checks:
+    # GitHub is the backup. With the variable CHECKS_VIA set to "fleet", the owner's own pipeline
+    # (HarithKavish/ci) reports "checks / result" and this job is skipped. A skipped job here is
+    # called "checks", not "checks / result", so skipping never counts as passing.
+    if: vars.CHECKS_VIA != 'fleet'
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: HarithKavish/harithkavish-governance/.github/workflows/pr-checks.yml@development
